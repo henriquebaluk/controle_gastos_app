@@ -1,0 +1,24 @@
+DESAFIO DE CONFLITO DE DADOS — Estratégia Proposta 
+
+Cenário: o usuário edita uma despesa "Almoço" de R$25 para R$50 **offline**, porém, no servidor (outro dispositivo) essa mesma despesa foi **excluída** antes da sincronização.
+
+Estratégia: "Delete vence com opção de restauração local" (tombstone + recriação).
+1) No servidor, cada exclusão gera um *tombstone* (marca de exclusão com versão/tempo).
+2) Ao sincronizar:
+   - Se o cliente tiver uma edição local mais recente, mas o servidor tiver *tombstone*, **mantemos a exclusão** (evita ressurgimento de itens removidos).
+   - O app local registra a edição como "conflito" e oferece **restaurar como nova despesa**, preservando o valor e a descrição editados (id novo).
+3) Mostramos um aviso ao usuário: "Essa despesa foi removida em outro dispositivo. Deseja recriar como uma nova?" (com botões "Recriar" e "Descartar").
+
+Prós:
+- Evita "zumbis" (itens que reaparecem após remoção remota).
+- Simples de implementar e explicar ao usuário.
+- Preserva o trabalho local: o usuário pode recriar o item facilmente.
+
+Contras:
+- A edição local não substitui a exclusão remota automaticamente (pode frustrar em alguns casos).
+- Exige UI de aviso e fila de conflitos.
+
+Notas técnicas (para implementação futura):
+- Usar um identificador estável por item (ex.: UUID) + campos `updated_at` e `deleted_at`.
+- Trocar *deltas* de mudanças e resolver por item.
+- Persistir conflitos em uma tabela local e exibir "bandeja de conflitos".
